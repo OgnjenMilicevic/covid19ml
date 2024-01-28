@@ -1,10 +1,12 @@
 Contains MATLAB analysis of Ognjen fit results. Live Scipts are mess and without comments, since I was trying multiple things and did not have time to clean them, but they contain the results that I produced.
 1) understanding_GOF_countires.mlx : shows that bad GOF is related with small latitude i.e. countries which are near equator (tropical countries) for which seasonality is not well defined anyway (basically, it is always summer).
-2) seasonality_fit_results_analysis.mlx: though I tried multiple things here and have redone Ognjen fits, the main goal is to produce the panel for the paper, which: 
+2) seasonality_fit_results_analysis.mlx: though I tried multiple things here and have redone Ognjen fits, the main goal is to produce the panel for the paper, which:
 i) explores dependence of seasonality forcing amplitude (A_SF) with latitude (top left figure in "Panel_fit_results_analysis"). Linear model is fit, which provides a simple relation which can be exploited for dynamical models - to be emphasized in the paper.
 ii) provides distribution (typical values) of A_SF for temperate countries (abs(latitude) > 23.5). Temperate countries are selected in relation to subsequent Bayesian analysis. Top right figure in "Panel fit results analysis"
 iii) Explores position of t_peak (maximum of R0) with respect to minimum of OpenUV - makes point that these two are close, consistent with previous notions that peak R0 should occure in winter. Bottom left panel in the same figure.
 iv) The same as iii but minimum of temperature (instead of UV). These two are alos reasonably close, but distances are larger than for OpenUV. Bottom right figure in the panel.
-3) sinefits_new.csv: new values with respect to sinefits.csv are written in the table according to: 
+3) sinefits_new.csv: new values with respect to sinefits.csv are written in the table according to:
 i) Have repeted the fits but with changed equation, consitent with other seasonality studies: New vales are now written in median_R0, A_SF and t_peak. Note that two (not three) parameter optimization is done since median_RO is fixed to the data median, and only A_SF and t_peak are fitted.
 ii) Changed GOF to R^2 i.e. 1-mean(l2_distance)/data_variance, so that good fits have higer GOF values (on the scale 0 to 1).
+4) PDF of 4 papers contain previous estimates of seasonality forcing.
+5) A_SF_previous_works.pdf contains conversions for A_SF estimated/used in previous works. At the beginning, there are some simple derivations for conversion needs. This is because sometimes values in papers are expressed as a % difference between max. and min. R0, not directly as A_SF. Specifically, values (reduction of R0 in percentages between 38% and 48%) from Plos. Comp. Biol. that we discussed correspond to an A_SF of ~ 0.275±0.04. At the end of the PDF file, values from 4 papers for which PDFs are in the repository are summarized.
