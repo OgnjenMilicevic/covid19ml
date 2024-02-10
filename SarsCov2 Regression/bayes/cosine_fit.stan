@@ -13,12 +13,12 @@ parameters {
 
 model {
   // Priors
-  A ~ normal(0.35, 0.05);      // Prior for A
+  A ~ normal(0.35, 0.05) ;      // Prior for A
   tmin ~ uniform(-182,182);      // Prior for tmin
   sigma ~ lognormal(0, 1);        // Prior for sigma, assuming a broad normal distribution
 
   // Likelihood
   for (i in 1:N) {
-    R[i] ~ normal(R_base + R_base * A * cos(2*3.14159*(t[i] - tmin)/365), sigma);
+    R[i] ~ normal(R_base + R_base * A * cos(2*3.14159*(t[i] - tmin)/365), sigma) ;
   }
 }
