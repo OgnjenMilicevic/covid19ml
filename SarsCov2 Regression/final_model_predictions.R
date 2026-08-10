@@ -9,7 +9,7 @@ library("plyr")
 library("zoo")
 set.seed(777)
 
-do_transform <- FALSE
+do_transform <- TRUE
 
 fname <- "final_df.csv"
 df <- read.csv(fname, row.names = 1)
@@ -341,7 +341,7 @@ weighted_predicitons <- function(model_list, df, weights, agg){
     mod <- model_list[["pcr"]][[name]]
     par <- as.integer(which.min(MSEP(mod)$val["CV","R0",])) - 1
     vec <- predict(mod, df, ncomp = par)
-    weights["PC Regression",paste0(name,"_test")]
+    wgt <- weights["PC Regression",paste0(name,"_test")]
     if (!is.na(wgt)) {
       ind_pred = ind_pred + 1
       list_of_predictions[[ind_pred]] <- vec * wgt
@@ -425,7 +425,7 @@ rownames(mean_mat) <- mean_mat[[1]]
 # ensamble_train_median <- mse(wp_train_median, df$R0)
 
 library("openxlsx")
-fname <- "F:/Code/PythonPlay/Meteorology Scrape/countries_0.1_10year_average_full.xlsx"
+fname <- "countries_0.1_10year_average_full.xlsx"
 df_raw <- read.xlsx(fname)
 # inclusion/exclusion matrix
 include_mat <- matrix(0, nrow = 9, ncol = 6)
@@ -489,14 +489,12 @@ for (country in countries){
     
   }
   
-  # PCA on segments
+  # PCA on segments — project onto TRAINING PCA axes, do not re-estimate
   ######################
-  cols <- c("T2M","T2M_MAX","T2M_MIN","T10M","T10M_MAX","T10M_MIN","TS") # "temperature" is constant so no rescale
-  mini.pca <- prcomp(mini_df[,cols], center = TRUE,scale. = TRUE)
-  
-  # df <- df[,!colnames(df) %in% cols] # no need to remove
-  mini_df$Tpc1 <- mini.pca$x[,1]
-  mini_df$Tpc2 <- mini.pca$x[,2]
+  cols_pca <- c("T2M","T2M_MAX","T2M_MIN","T10M","T10M_MAX","T10M_MIN","TS","temperature")
+  test_pca_mat <- scale(as.matrix(mini_df[, cols_pca]), temp.pca$center, temp.pca$scale) %*% temp.pca$rotation
+  mini_df$Tpc1 <- test_pca_mat[, 1]
+  mini_df$Tpc2 <- test_pca_mat[, 2]
   
   # Dataframe of all prediciton for exporting
   export <- TRUE

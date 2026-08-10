@@ -2,7 +2,7 @@ library("doParallel")
 library("plyr")
 set.seed(777)
 
-repetitions = 2
+repetitions = 100
 df_pred_list = list()
 
 cl <- makePSOCKcluster(detectCores() - 1, outfile = "log.txt")
@@ -655,7 +655,7 @@ par_out <- foreach (rep = seq(repetitions)) %dopar% {
       mod <- model_list[["pcr"]][[name]]
       par <- as.integer(which.min(MSEP(mod)$val["CV","R0",])) - 1
       vec <- predict(mod, df, ncomp = par)
-      weights["PC Regression",paste0(name,"_test")]
+      wgt <- weights["PC Regression",paste0(name,"_test")]
       if (!is.na(wgt)) {
         ind_pred = ind_pred + 1
         list_of_predictions[[ind_pred]] <- vec * wgt

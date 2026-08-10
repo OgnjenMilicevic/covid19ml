@@ -25,7 +25,7 @@ arrows(seq(54), mean_vec-sd_vec, seq(54), mean_vec+sd_vec, length=0.05, angle=90
 
 # Plot yearly predictions
 library("openxlsx")
-fname <- "F:/Code/PythonPlay/Meteorology Scrape/countries_0.1_10year_average_full.xlsx"
+fname <- "countries_0.1_10year_average_full.xlsx"
 df_raw <- read.xlsx(fname)
 country <- "Germany"
 ind <- which(df_raw$Country==country)

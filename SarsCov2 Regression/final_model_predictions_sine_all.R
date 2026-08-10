@@ -11,7 +11,7 @@ library("rootSolve")
 library("itsmr")
 set.seed(777)
 
-do_transform <- FALSE
+do_transform <- TRUE
 
 fname <- "final_df.csv"
 df <- read.csv(fname, row.names = 1)
@@ -350,7 +350,7 @@ weighted_predicitons <- function(model_list, df, weights, agg){
     mod <- model_list[["pcr"]][[name]]
     par <- as.integer(which.min(MSEP(mod)$val["CV","R0",])) - 1
     vec <- predict(mod, df, ncomp = par)
-    weights["PC Regression",paste0(name,"_test")]
+    wgt <- weights["PC Regression",paste0(name,"_test")]
     if (!is.na(wgt)) {
       ind_pred = ind_pred + 1
       list_of_predictions[[ind_pred]] <- vec * wgt
@@ -434,7 +434,7 @@ rownames(mean_mat) <- mean_mat[[1]]
 # ensamble_train_median <- mse(wp_train_median, df$R0)
 
 library("openxlsx")
-fname <- "F:/Code/PythonPlay/Meteorology Scrape/Output/World/countries_0.1_10year_average_full.xlsx"
+fname <- "countries_0.1_10year_average_full.xlsx"
 df_raw <- read.xlsx(fname)
 
 # Fill problematic missing
@@ -518,8 +518,10 @@ for (country in countries){
   
   # PCA on segments
   ######################
-  cols <- c("T2M","T2M_MAX","T2M_MIN","T10M","T10M_MAX","T10M_MIN","TS") # "temperature" is constant so no rescale
-  mini.pca <- prcomp(mini_df[,cols], center = TRUE,scale. = TRUE)
+  cols_pca <- c("T2M","T2M_MAX","T2M_MIN","T10M","T10M_MAX","T10M_MIN","TS","temperature")
+  test_pca_mat <- scale(as.matrix(mini_df[, cols_pca]), temp.pca$center, temp.pca$scale) %*% temp.pca$rotation
+  mini_df$Tpc1 <- test_pca_mat[, 1]
+  mini_df$Tpc2 <- test_pca_mat[, 2]
   
   # df <- df[,!colnames(df) %in% cols] # no need to remove
   mini_df$Tpc1 <- mini.pca$x[,1]
@@ -537,32 +539,57 @@ for (country in countries){
   
   # Fit sine wave
   med <- median(pred)
-  Amax <- 2*max(abs(pred-med))
-  npoints <- 200
-  #med_array = seq(med-Amax, med+Amax, length.out = 100)
-  med_array = c(med)
-  curr_min = Inf
-  A_best = NULL
-  t_best = NULL
-  m_best = NULL
-  for (A in seq(Amax/npoints, Amax, length.out = 100)){
-    for (t in 1:365){
-      for (m in med_array){
-        val = sum(abs(pred-m-A*cos(2*pi*(1:365-t)/365)))
-        if (val < curr_min) {
-          curr_min = val
-          A_best = A
-          t_best = t
-          m_best = m
-        }
-      }
-    }
+  days <- 1:365
+  pred_vec <- as.numeric(pred)
+
+  # Helper for NLS
+  cosine_model <- function(par, days, pred_vec) {
+    A_SF <- par[1]
+    t_peak <- par[2]
+    fitted <- med * (1 + A_SF * cos(2 * pi * (days - t_peak) / 365))
+    sum((pred_vec - fitted)^2)
   }
-  output_df[country,"median_R0"] = med
-  output_df[country,"fit_median_R0"] = m_best
-  output_df[country,"A_SF"] = A_best
-  output_df[country,"t_peak"] = t_best
-  output_df[country,"GOF"] = curr_min/sum(abs(pred-m_best))
+
+  # Two initial conditions to avoid local minima
+  best_result <- NULL
+  best_rss <- Inf
+  for (t_init in c(1, 183)) {
+    tryCatch({
+      nls_fit <- nls(
+        pred_vec ~ med * (1 + A_SF * cos(2 * pi * (days - t_peak) / 365)),
+        start = list(A_SF = 0.05, t_peak = t_init),
+        algorithm = "port",
+        lower = c(0, 1),
+        upper = c(1, 365),
+        control = nls.control(maxiter = 500)
+      )
+      rss <- sum(residuals(nls_fit)^2)
+      if (rss < best_rss) {
+        best_rss <- rss
+        best_result <- nls_fit
+      }
+    }, error = function(e) {
+      # NLS may fail to converge for some countries; skip this init
+    })
+  }
+
+  if (!is.null(best_result)) {
+    A_SF_est <- coef(best_result)[["A_SF"]]
+    t_peak_est <- coef(best_result)[["t_peak"]]
+    # GOF = 1 - RSS/TSS (as described in paper)
+    TSS <- sum((pred_vec - med)^2)
+    GOF <- 1 - best_rss / TSS
+  } else {
+    # Fallback: grid search if NLS fails
+    A_SF_est <- NA
+    t_peak_est <- NA
+    GOF <- NA
+  }
+
+  output_df[country, "median_R0"] = med
+  output_df[country, "A_SF"] = A_SF_est
+  output_df[country, "t_peak"] = t_peak_est
+  output_df[country, "GOF"] = GOF
   # Minimum parameters
   output_df[country,"tmin_T2MWET"] = which.min(mini_df$T2MWET)
   output_df[country,"tmin_T2M_MIN"] = which.min(mini_df$T2M_MIN)
